@@ -330,7 +330,7 @@ int vh_create_buffer(VkBuffer* buffer,
  *               to be released
  * @return 1 if successful, 0 otherwise
  */
-int vh_destroy_buffer(VkBuffer buffer, VkDeviceMemory memory);
+int vh_destroy_buffer(VkBuffer *buffer, VkDeviceMemory *memory);
 
 /**
  * @brief Copy a buffer to another

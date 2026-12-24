@@ -140,8 +140,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
       vh_destroy_draw_command_buffer(&command_buffer[idx]);
     }
 
-    vh_destroy_buffer(vertex_buffer, vertex_buffer_memory);
-    vh_destroy_buffer(index_buffer, index_buffer_memory);
+    vh_destroy_buffer(&vertex_buffer, &vertex_buffer_memory);
+    vh_destroy_buffer(&index_buffer, &index_buffer_memory);
     vh_destroy_pipeline(pipeline_index);
 
     PostQuitMessage(0);
@@ -251,7 +251,7 @@ int CALLBACK wWinMain(
     vh_copy_buffer(staging_buffer, vertex_buffer,
       16 * sizeof(float));
 
-    vh_destroy_buffer(staging_buffer, staging_buffer_memory);
+    vh_destroy_buffer(&staging_buffer, &staging_buffer_memory);
   }
   else {
     MessageBox(NULL, "Failed to create staging buffer for vertices", "Error", MB_OK);
@@ -282,7 +282,7 @@ int CALLBACK wWinMain(
     vh_copy_buffer(staging_buffer, index_buffer,
       6 * sizeof(uint32_t));
 
-    vh_destroy_buffer(staging_buffer, staging_buffer_memory);
+    vh_destroy_buffer(&staging_buffer, &staging_buffer_memory);
   }
   else {
     MessageBox(NULL, "Failed to create staging buffer for indices", "Error", MB_OK);
@@ -308,8 +308,9 @@ int CALLBACK wWinMain(
   }
 
   vkDeviceWaitIdle(vh_logical_device);
-  vh_destroy_buffer(vertex_buffer, vertex_buffer_memory);
-  vh_destroy_buffer(index_buffer, index_buffer_memory);
+
+  vh_destroy_buffer(&vertex_buffer, &vertex_buffer_memory);
+  vh_destroy_buffer(&index_buffer, &index_buffer_memory);
   vh_destroy_pipeline(pipeline_index);
 
   vh_destroy_swapchain();

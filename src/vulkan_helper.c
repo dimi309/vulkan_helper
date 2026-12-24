@@ -2088,9 +2088,19 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       return 1;
     }
     
-    int vh_destroy_buffer(VkBuffer buffer, VkDeviceMemory memory) {
-      vkDestroyBuffer(vh_logical_device, buffer, NULL);
-      vkFreeMemory(vh_logical_device, memory, NULL);
+    int vh_destroy_buffer(VkBuffer *buffer, VkDeviceMemory *memory) {
+      if (*buffer != VK_NULL_HANDLE) {
+        vkDestroyBuffer(vh_logical_device, *buffer, NULL);
+      }
+
+      *buffer = VK_NULL_HANDLE;
+
+      if (*memory != VK_NULL_HANDLE) {
+        vkFreeMemory(vh_logical_device, *memory, NULL);
+      }
+
+      *memory = VK_NULL_HANDLE;
+
       return 1;
     }
     
