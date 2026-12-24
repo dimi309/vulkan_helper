@@ -1107,6 +1107,12 @@ int create_render_pass() {
 int create_framebuffers(VkRenderPass render_pass) {
   framebuffers = (VkFramebuffer*) malloc(vh_swapchain_image_count *
     sizeof(VkFramebuffer));
+  memset(framebuffers, 0, sizeof(VkFramebuffer));
+
+  if (!framebuffers) {
+    LOGDEBUG0("Could not allocate framebuffers.");
+    return 0;
+  }
 
   for (uint32_t n = 0; n < vh_swapchain_image_count; n++) {
 
@@ -1124,12 +1130,14 @@ int create_framebuffers(VkRenderPass render_pass) {
     framebuffer_ci.height = vh_height;
     framebuffer_ci.layers = 1;
 
-    if (!framebuffers) return 0;
-
     if (vkCreateFramebuffer(vh_logical_device, &framebuffer_ci, NULL,
       &framebuffers[n]) != VK_SUCCESS) {
       LOGDEBUG0("Could not create framebuffers!");
-
+      for (uint32_t n1 = 0; n1 < vh_swapchain_image_count; n1++) {
+        if (framebuffers[n1] != VK_NULL_HANDLE) {
+          vkDestroyFramebuffer(vh_logical_device, framebuffers[n1], NULL);
+        }
+      }
       free(framebuffers);
       framebuffers = NULL;
       return 0;
@@ -1221,9 +1229,23 @@ int vh_create_swapchain() {
   LOGDEBUG1("Number of presentable images in swapchain: %d",
     vh_swapchain_image_count);
   vh_swapchain_images = (VkImage*) malloc(vh_swapchain_image_count * sizeof(VkImage));
-  vkGetSwapchainImagesKHR(vh_logical_device, vh_swapchain,
+  if (vh_swapchain_images == NULL) {
+    LOGDEBUG0("Failed to create swapchain images.");
+    vkDestroySwapchainKHR(vh_logical_device, vh_swapchain, NULL);
+    vh_swapchain = VK_NULL_HANDLE;
+    return 0;
+  }
+  
+  if (vkGetSwapchainImagesKHR(vh_logical_device, vh_swapchain,
     &vh_swapchain_image_count,
-    vh_swapchain_images);
+    vh_swapchain_images) != VK_SUCCESS) {
+    LOGDEBUG0("Failed to get swapchain images.");
+    free(vh_swapchain_images);
+    vh_swapchain_images = NULL;
+    vkDestroySwapchainKHR(vh_logical_device, vh_swapchain, NULL);
+    vh_swapchain = VK_NULL_HANDLE;
+    return 0;
+  }
 
   return create_swapchain_image_views() && create_depth_and_shadow_image() &&
     create_render_pass() && create_framebuffers(render_pass);
@@ -1273,25 +1295,41 @@ long alloc_load_shader_spv(char* path, uint32_t** spv) {
   LOGDEBUG0("Opening file...");
   FILE* f = 0;
   f = fopen(path, "rb");
-  if (f) {
-    fseek(f, 0, SEEK_END);
-    fs = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    unsigned char* spvint = NULL;
-    spvint = (unsigned char*) malloc(fs);
-    if (!spvint) {
-      LOGDEBUG1("Could not allocate memory to read spv %s!", path);
-      return 0;
-    }
-    fread(spvint, 1, fs, f);
-    fclose(f);
-    *spv = (uint32_t*)spvint;
-  }
-  else {
+  if (!f) {
     LOGDEBUG1("Could not open file %s!", path);
     return 0;
   }
+  
+  if (fseek(f, 0, SEEK_END) != 0) {
+    LOGDEBUG0("Faild to seek SEEK_END.");
+    fclose(f);
+    return 0;
+  }
 
+  fs = ftell(f);
+  
+  if (fseek(f, 0, SEEK_SET) != 0) {
+    LOGDEBUG0("Faild to seek SEEK_SET.");
+    fclose(f);
+    return 0;
+  }
+  
+  unsigned char* spvint = NULL;
+  spvint = (unsigned char*) malloc(fs);
+  if (!spvint) {
+    LOGDEBUG1("Could not allocate memory to read spv %s!", path);
+    fclose(f);
+    return 0;
+  }
+
+  if (fread(spvint, 1, fs, f) < fs) {
+    LOGDEBUG0("Faild to read from file.");
+    fclose(f);
+    return 0;
+  }
+  fclose(f);
+  *spv = (uint32_t*)spvint;
+  
   LOGDEBUG0("Shader loaded.");
   return fs;
 }
