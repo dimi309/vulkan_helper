@@ -173,8 +173,8 @@ typedef struct {
 uint32_t pipeline_system_count = 0;
 pipeline_system_struct* pipeline_systems = NULL;
 
-static VkFence* gpu_cpu_fence;
-static VkSemaphore* draw_semaphore, * acquire_semaphore, * draw_shadow_semaphore;
+static VkFence* gpu_cpu_fence = NULL;
+static VkSemaphore* draw_semaphore = NULL, * acquire_semaphore = NULL, * draw_shadow_semaphore = NULL;
 static uint32_t frame_index = 0;
 
 void vh_wait_gpu_cpu_fence(uint32_t idx) {
@@ -1796,16 +1796,22 @@ int vh_create_sync_objects(void) {
   }
   acquire_semaphore = (VkSemaphore *) malloc(max_frames_prepared * sizeof(VkSemaphore));
   if (acquire_semaphore == NULL) {
+    free(gpu_cpu_fence);
     LOGDEBUG0("Acquire semaphore memory allocation error!");
     return 0;
   }
   draw_semaphore = (VkSemaphore *) malloc(max_frames_prepared * sizeof(VkSemaphore));
   if (draw_semaphore == NULL) {
+    free(gpu_cpu_fence);
+    free(acquire_semaphore);
     LOGDEBUG0("Draw semaphore memory allocation error!");
     return 0;
   }
   draw_shadow_semaphore = (VkSemaphore*)malloc(max_frames_prepared * sizeof(VkSemaphore));
   if (draw_shadow_semaphore == NULL) {
+    free(gpu_cpu_fence);
+    free(acquire_semaphore);
+    free(draw_semaphore);
     LOGDEBUG0("Draw shadow semaphore memory allocation error!");
     return 0;
   }
@@ -1834,24 +1840,28 @@ int vh_create_sync_objects(void) {
       &gpu_cpu_fence[idx]) !=
       VK_SUCCESS) {
       LOGDEBUG1("Could not create cpu gpu fence %d !", idx);
+      vh_destroy_sync_objects();
       return 0;
     }
 
     if (vkCreateSemaphore(vh_logical_device, &sci, NULL,
       &draw_semaphore[idx]) != VK_SUCCESS) {
       LOGDEBUG1("Could not create draw semaphore %d !", idx);
+      vh_destroy_sync_objects();
       return 0;
     }
 
     if (vkCreateSemaphore(vh_logical_device, &sci, NULL,
       &acquire_semaphore[idx]) != VK_SUCCESS) {
       LOGDEBUG1("Could not create acquire semaphore %d !", idx);
+      vh_destroy_sync_objects();
       return 0;
     }
 
     if (vkCreateSemaphore(vh_logical_device, &sci, NULL,
       &draw_shadow_semaphore[idx]) != VK_SUCCESS) {
       LOGDEBUG1("Could not create draw shadow semaphore %d !", idx);
+      vh_destroy_sync_objects();
       return 0;
     }
   }
@@ -1864,24 +1874,48 @@ int vh_create_sync_objects(void) {
 int vh_destroy_sync_objects(void) {
   vkDeviceWaitIdle(vh_logical_device);
   for (uint32_t idx = 0; idx < max_frames_prepared; ++idx) {
-    vkDestroyFence(vh_logical_device,
-      gpu_cpu_fence[idx], NULL);
-    gpu_cpu_fence[idx] = VK_NULL_HANDLE;
-    vkDestroySemaphore(vh_logical_device,
-      draw_semaphore[idx], NULL);
-    draw_semaphore[idx] = VK_NULL_HANDLE;
-    vkDestroySemaphore(vh_logical_device,
-      acquire_semaphore[idx], NULL);
-    acquire_semaphore[idx] = VK_NULL_HANDLE;
-    vkDestroySemaphore(vh_logical_device,
-      draw_shadow_semaphore[idx], NULL);
-    draw_shadow_semaphore[idx] = VK_NULL_HANDLE;
+    
+    if (gpu_cpu_fence != NULL) {
+      if (gpu_cpu_fence[idx] != VK_NULL_HANDLE) {
+        vkDestroyFence(vh_logical_device,
+          gpu_cpu_fence[idx], NULL);
+        gpu_cpu_fence[idx] = VK_NULL_HANDLE;
+      }
+    }
+
+    if (draw_semaphore != NULL) {
+      if (draw_semaphore[idx] != VK_NULL_HANDLE) {
+        vkDestroySemaphore(vh_logical_device,
+          draw_semaphore[idx], NULL);
+        draw_semaphore[idx] = VK_NULL_HANDLE;
+      }
+    }
+
+    if (acquire_semaphore != NULL) {
+      if (acquire_semaphore[idx] != VK_NULL_HANDLE) {
+        vkDestroySemaphore(vh_logical_device,
+          acquire_semaphore[idx], NULL);
+        acquire_semaphore[idx] = VK_NULL_HANDLE;
+      }
+    }
+
+    if (draw_shadow_semaphore != NULL) {
+      if (draw_shadow_semaphore[idx] != VK_NULL_HANDLE) {
+        vkDestroySemaphore(vh_logical_device,
+          draw_shadow_semaphore[idx], NULL);
+        draw_shadow_semaphore[idx] = VK_NULL_HANDLE;
+      }
+    }
   }
 
   free(gpu_cpu_fence);
+  gpu_cpu_fence = NULL;
   free(acquire_semaphore);
+  acquire_semaphore = NULL;
   free(draw_semaphore);
+  draw_semaphore = NULL;
   free(draw_shadow_semaphore);
+  draw_shadow_semaphore = NULL;
 
   return 1;
 }
@@ -2063,6 +2097,7 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       
       if (vkCreateBuffer(vh_logical_device, &ci, NULL, buffer) !=
           VK_SUCCESS) {
+        *buffer = VK_NULL_HANDLE;
         return 0;
       }
       
@@ -2100,6 +2135,11 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
     }
     
     int vh_destroy_buffer(VkBuffer *buffer, VkDeviceMemory *memory) {
+      
+      if (buffer == NULL || memory == NULL) {
+        return 0;
+      }
+      
       if (*buffer != VK_NULL_HANDLE) {
         vkDestroyBuffer(vh_logical_device, *buffer, NULL);
       }
@@ -2209,6 +2249,8 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       if (!find_memory_type(mr.memoryTypeBits, memory_property_flags,
                             &ai.memoryTypeIndex)) {
 
+        vkDestroyImage(vh_logical_device, *image, NULL);
+        *image = VK_NULL_HANDLE;
         return 0;
       }
       
