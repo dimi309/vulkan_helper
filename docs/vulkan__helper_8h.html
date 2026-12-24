@@ -167,9 +167,9 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>vh_copy_depth_to_shado
 <tr class="memitem:a8416330fbe7da5d7a7b87cb87a4ac61b" id="r_a8416330fbe7da5d7a7b87cb87a4ac61b"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8416330fbe7da5d7a7b87cb87a4ac61b">vh_create_buffer</a> (VkBuffer *buffer, VkBufferUsageFlags buffer_usage_flags, uint32_t buffer_size, VkDeviceMemory *memory, VkMemoryPropertyFlags memory_property_flags)</td></tr>
 <tr class="memdesc:a8416330fbe7da5d7a7b87cb87a4ac61b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a buffer.  <br /></td></tr>
 <tr class="separator:a8416330fbe7da5d7a7b87cb87a4ac61b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0f808976462029edb2b79559c3be8059" id="r_a0f808976462029edb2b79559c3be8059"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f808976462029edb2b79559c3be8059">vh_destroy_buffer</a> (VkBuffer buffer, VkDeviceMemory memory)</td></tr>
-<tr class="memdesc:a0f808976462029edb2b79559c3be8059"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy a buffer.  <br /></td></tr>
-<tr class="separator:a0f808976462029edb2b79559c3be8059"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a39f5afa88aac647407bf801522d23d0a" id="r_a39f5afa88aac647407bf801522d23d0a"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a39f5afa88aac647407bf801522d23d0a">vh_destroy_buffer</a> (VkBuffer *buffer, VkDeviceMemory *memory)</td></tr>
+<tr class="memdesc:a39f5afa88aac647407bf801522d23d0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy a buffer.  <br /></td></tr>
+<tr class="separator:a39f5afa88aac647407bf801522d23d0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac47261f9d1e036d02a48171ad960d3ef" id="r_ac47261f9d1e036d02a48171ad960d3ef"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac47261f9d1e036d02a48171ad960d3ef">vh_copy_buffer</a> (VkBuffer source, VkBuffer destination, VkDeviceSize size)</td></tr>
 <tr class="memdesc:ac47261f9d1e036d02a48171ad960d3ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy a buffer to another.  <br /></td></tr>
 <tr class="separator:ac47261f9d1e036d02a48171ad960d3ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -775,8 +775,8 @@ VkCommandBuffer&#160;</td><td class="memItemRight" valign="bottom"><b>cmd_buffer
 
 </div>
 </div>
-<a id="a0f808976462029edb2b79559c3be8059" name="a0f808976462029edb2b79559c3be8059"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0f808976462029edb2b79559c3be8059">&#9670;&#160;</a></span>vh_destroy_buffer()</h2>
+<a id="a39f5afa88aac647407bf801522d23d0a" name="a39f5afa88aac647407bf801522d23d0a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a39f5afa88aac647407bf801522d23d0a">&#9670;&#160;</a></span>vh_destroy_buffer()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -784,12 +784,12 @@ VkCommandBuffer&#160;</td><td class="memItemRight" valign="bottom"><b>cmd_buffer
         <tr>
           <td class="memname">int vh_destroy_buffer </td>
           <td>(</td>
-          <td class="paramtype">VkBuffer</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+          <td class="paramtype">VkBuffer *</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">VkDeviceMemory</td>          <td class="paramname"><span class="paramname"><em>memory</em></span>&#160;)</td>
+          <td class="paramtype">VkDeviceMemory *</td>          <td class="paramname"><span class="paramname"><em>memory</em></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">

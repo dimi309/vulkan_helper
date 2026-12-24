@@ -17,7 +17,7 @@ var searchData=
   ['vh_5fcreate_5fsampler_14',['vh_create_sampler',['../vulkan__helper_8h.html#a3b45c5cc8a82964663e80fad6f2f6027',1,'vulkan_helper.c']]],
   ['vh_5fcreate_5fswapchain_15',['vh_create_swapchain',['../vulkan__helper_8h.html#a480059c7c0789ddcfda3df407e055f90',1,'vulkan_helper.c']]],
   ['vh_5fcreate_5fsync_5fobjects_16',['vh_create_sync_objects',['../vulkan__helper_8h.html#a349c70299b9fe233e02e3c67487af511',1,'vulkan_helper.c']]],
-  ['vh_5fdestroy_5fbuffer_17',['vh_destroy_buffer',['../vulkan__helper_8h.html#a0f808976462029edb2b79559c3be8059',1,'vulkan_helper.c']]],
+  ['vh_5fdestroy_5fbuffer_17',['vh_destroy_buffer',['../vulkan__helper_8h.html#a39f5afa88aac647407bf801522d23d0a',1,'vulkan_helper.c']]],
   ['vh_5fdestroy_5fdepth_5fto_5fshadow_5fcopy_5fcmd_18',['vh_destroy_depth_to_shadow_copy_cmd',['../vulkan__helper_8h.html#a47411327aa2d9f83e85695806df0ac34',1,'vulkan_helper.c']]],
   ['vh_5fdestroy_5fdraw_5fcommand_5fbuffer_19',['vh_destroy_draw_command_buffer',['../vulkan__helper_8h.html#aa66567c10a4f8f895e732b827c1fe4ba',1,'vulkan_helper.c']]],
   ['vh_5fdestroy_5fimage_20',['vh_destroy_image',['../vulkan__helper_8h.html#a237eaed6d743c6282fd3b964f31b70ce',1,'vulkan_helper.c']]],
