@@ -367,7 +367,7 @@ int vh_create_image(VkImage* image,
  *                     to be released
  * @return 1 if successful, 0 otherwise
  */
-int vh_destroy_image(VkImage image, VkDeviceMemory image_memory);
+int vh_destroy_image(VkImage *image, VkDeviceMemory *image_memory);
 
 /**
  * @brief Transition the layout of a Vulkan image

@@ -2188,6 +2188,9 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       ci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
       ci.samples = VK_SAMPLE_COUNT_1_BIT;
       ci.flags = 0;
+
+      *image = VK_NULL_HANDLE;
+      *memory = VK_NULL_HANDLE;
       
       if (vkCreateImage(vh_logical_device, &ci, NULL, image) != VK_SUCCESS) {
         return 0;
@@ -2202,30 +2205,40 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       ai.allocationSize = mr.size;
       if (!find_memory_type(mr.memoryTypeBits, memory_property_flags,
                             &ai.memoryTypeIndex)) {
+
         return 0;
       }
       
       if (vkAllocateMemory(vh_logical_device, &ai, NULL, memory) !=
           VK_SUCCESS) {
+        vkDestroyImage(vh_logical_device, *image, NULL);
+        *image = VK_NULL_HANDLE;
         return 0;
       }
       
-      vkBindImageMemory(vh_logical_device, *image, *memory, 0);
+      if (vkBindImageMemory(vh_logical_device, *image, *memory, 0) !=
+        VK_SUCCESS) {
+        vkDestroyImage(vh_logical_device, *image, NULL);
+        *image = VK_NULL_HANDLE;
+        vkFreeMemory(vh_logical_device, *memory, NULL);
+        *memory = VK_NULL_HANDLE;
+        return 0;
+      }
       
       return 1;
       
     }
     
-    int vh_destroy_image(VkImage image, VkDeviceMemory image_memory) {
+    int vh_destroy_image(VkImage *image, VkDeviceMemory *image_memory) {
       
-      if (image != VK_NULL_HANDLE) {
-        vkDestroyImage(vh_logical_device, image, NULL);
-        image = VK_NULL_HANDLE;
+      if (*image != VK_NULL_HANDLE) {
+        vkDestroyImage(vh_logical_device, *image, NULL);
+        *image = VK_NULL_HANDLE;
       }
       
-      if (image_memory != VK_NULL_HANDLE) {
-        vkFreeMemory(vh_logical_device, image_memory, NULL);
-        image_memory = VK_NULL_HANDLE;
+      if (*image_memory != VK_NULL_HANDLE) {
+        vkFreeMemory(vh_logical_device, *image_memory, NULL);
+        *image_memory = VK_NULL_HANDLE;
       }
       
       return 1;
