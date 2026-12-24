@@ -1254,26 +1254,39 @@ int vh_create_swapchain() {
 int vh_destroy_swapchain(void) {
 
   vkDeviceWaitIdle(vh_logical_device);
+  if (!framebuffers) {
+    return 0;
+  }
 
   for (uint32_t n = 0; n < vh_swapchain_image_count; n++) {
-    vkDestroyFramebuffer(vh_logical_device,
-      framebuffers[n], NULL);
+    if (framebuffers[n] != VK_NULL_HANDLE) {
+      vkDestroyFramebuffer(vh_logical_device,
+        framebuffers[n], NULL);
+      framebuffers[n] = VK_NULL_HANDLE;
+    }
   }
   free(framebuffers);
 
   destroy_depth_and_shadow_image();
-
-  vkDestroyRenderPass(vh_logical_device,
-    render_pass, NULL);
+  if (render_pass != VK_NULL_HANDLE) {
+    vkDestroyRenderPass(vh_logical_device,
+      render_pass, NULL);
+    render_pass = VK_NULL_HANDLE;
+  }
 
   if (vh_swapchain_image_views) {
     if (swapchain_image_views_created) {
       for (uint32_t n = 0; n < vh_swapchain_image_count; n++) {
-        vkDestroyImageView(vh_logical_device, vh_swapchain_image_views[n],
-          NULL);
+        if (vh_swapchain_image_views[n] != VK_NULL_HANDLE)
+        {
+          vkDestroyImageView(vh_logical_device, vh_swapchain_image_views[n],
+            NULL);
+          vh_swapchain_image_views[n] = VK_NULL_HANDLE;
+        }
       }
     }
     free(vh_swapchain_image_views);
+    vh_swapchain_image_views = NULL;
     swapchain_image_views_created = FALSE;
   }
 
