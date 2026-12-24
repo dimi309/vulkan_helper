@@ -178,8 +178,9 @@ static VkSemaphore* draw_semaphore, * acquire_semaphore, * draw_shadow_semaphore
 static uint32_t frame_index = 0;
 
 void vh_wait_gpu_cpu_fence(uint32_t idx) {
-  if (gpu_cpu_fence[idx] == VK_NULL_HANDLE) {
-    LOGDEBUG0("Waiting on gpu_cpu_fence that is null!");
+  if (gpu_cpu_fence == NULL || idx >= max_frames_prepared || gpu_cpu_fence[idx] == VK_NULL_HANDLE) {
+    LOGDEBUG0("Waiting on gpu_cpu_fence that is null or invalid!");
+    return;
   }
   VkResult rwait;
   do {
@@ -217,6 +218,7 @@ int vh_create_instance(const char* application_name,
       }
       if (!ext_found) {
         LOGDEBUG1("%s not supported! Cannot create Vulkan instance.", enabled_extension_names[i1]);
+        free(extension_properties);
         return 0;
       }
     }
@@ -1775,6 +1777,7 @@ int vh_destroy_draw_command_buffer(VkCommandBuffer* command_buffer) {
 
   if (*command_buffer != VK_NULL_HANDLE) {
     vkFreeCommandBuffers(vh_logical_device, command_pool, 1, command_buffer);
+    *command_buffer = VK_NULL_HANDLE;
   }
   return 1;
 }
@@ -1878,7 +1881,7 @@ int vh_destroy_sync_objects(void) {
   free(gpu_cpu_fence);
   free(acquire_semaphore);
   free(draw_semaphore);
-
+  free(draw_shadow_semaphore);
 
   return 1;
 }
@@ -2036,7 +2039,7 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       memset(&mp, 0, sizeof(VkPhysicalDeviceMemoryProperties));
       vkGetPhysicalDeviceMemoryProperties(vh_physical_device, &mp);
       for (uint32_t i = 0; i < mp.memoryTypeCount; i++) {
-        if ((type_filter & (1 << i)) &&
+        if ((type_filter & (1u << i)) && // shifting UNSIGNED integer
             (mp.memoryTypes[i].propertyFlags & prop_flags) == prop_flags) {
           *mem_type = i;
           found = TRUE;
