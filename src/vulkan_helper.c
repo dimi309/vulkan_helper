@@ -1192,7 +1192,7 @@ int vh_create_swapchain() {
     VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR,
 };
 
-  for (uint32_t i = 0; i < sizeof(af); i++) {
+  for (uint32_t i = 0; i < sizeof(af) / sizeof(af[0]); i++) {
     if (vh_swapchain_support_details.capabilities.supportedCompositeAlpha &
       af[i]) {
       ci.compositeAlpha = af[i];
@@ -2082,9 +2082,17 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       if (vkAllocateMemory(vh_logical_device, &ai, NULL, memory) !=
           VK_SUCCESS) {
         vkDestroyBuffer(vh_logical_device, *buffer, NULL);
+        *buffer = VK_NULL_HANDLE;
         return 0;
       }
-      vkBindBufferMemory(vh_logical_device, *buffer, *memory, 0);
+      if (vkBindBufferMemory(vh_logical_device, *buffer, *memory, 0) !=
+        VK_SUCCESS) {
+          vkDestroyBuffer(vh_logical_device, *buffer, NULL);
+          *buffer = VK_NULL_HANDLE;
+          vkFreeMemory(vh_logical_device, *memory, NULL);
+          *memory = VK_NULL_HANDLE;
+          return 0;
+      }
       return 1;
     }
     
