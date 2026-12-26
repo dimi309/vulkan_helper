@@ -1735,6 +1735,9 @@ int destroy_pipeline(uint32_t index, BOOL free_shader_path_strings) {
 }
 
 int vh_destroy_pipeline(uint32_t index) {
+  if (pipeline_systems == NULL || index >= pipeline_system_count) {
+    return 0;
+  }
   if (pipeline_systems[index].deleted) return 1;
   return destroy_pipeline(index, FALSE);
 }
@@ -1805,6 +1808,10 @@ int vh_begin_draw_command_buffer(VkCommandBuffer* command_buffer) {
 
 int vh_bind_pipeline_to_command_buffer(uint32_t pipeline_index,
   const VkCommandBuffer* command_buffer) {
+
+  if (pipeline_systems == NULL || pipeline_index >= pipeline_system_count) {
+    return 0;
+  }
 
   vkCmdBindPipeline(*command_buffer,
     VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -1978,10 +1985,20 @@ int vh_recreate_pipelines_and_swapchain(void) {
     destroy_pipeline(i, FALSE);
   }
   
-  vh_destroy_swapchain();
-  vh_create_swapchain();
+  if (!vh_destroy_swapchain()) {
+    LOGDEBUG0("Failed to destroy swapchain.");
+    return 0;
+  }
+  
+  if (!vh_create_swapchain()) {
+    LOGDEBUG0("Failed to create swapchain.");
+    return 0;
+  }
+
   for (uint32_t i = 0; i < pipeline_system_count; ++i) {
-    vh_create_pipeline(NULL, NULL, NULL, NULL, &i);
+    if (!vh_create_pipeline(NULL, NULL, NULL, NULL, &i)) {
+      return 0;
+    }
   }
 
   return 1;
@@ -2213,20 +2230,31 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
       ai.commandPool = command_pool;
       ai.commandBufferCount = 1;
-      
-      vkAllocateCommandBuffers(vh_logical_device, &ai, command_buffer);
+      *command_buffer = VK_NULL_HANDLE;
+
+      if (vkAllocateCommandBuffers(vh_logical_device, &ai, command_buffer) != VK_SUCCESS) {
+        LOGDEBUG0("Failed to allocate command buffer.");
+        return 0;
+      }
       
       VkCommandBufferBeginInfo bi;
       memset(&bi, 0, sizeof(VkCommandBufferBeginInfo));
       bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
       bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-      vkBeginCommandBuffer(*command_buffer, &bi);
+      if (vkBeginCommandBuffer(*command_buffer, &bi) != VK_SUCCESS) {
+        LOGDEBUG0("Failed to begin command buffer.");
+        return 0;
+      }
       
       return 1;
     }
     
     int end_single_time_commands(VkCommandBuffer command_buffer) {
-      vkEndCommandBuffer(command_buffer);
+      
+      if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS) {
+        LOGDEBUG0("Failed to end command buffer.");
+        return 0;
+      }
       
       VkSubmitInfo si;
       memset(&si, 0, sizeof(VkSubmitInfo));
@@ -2235,7 +2263,10 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       si.pCommandBuffers = &command_buffer;
       
       
-      vkQueueSubmit(vh_graphics_queue, 1, &si, VK_NULL_HANDLE);
+      if (vkQueueSubmit(vh_graphics_queue, 1, &si, VK_NULL_HANDLE) != VK_SUCCESS) {
+        LOGDEBUG0("Failed to submit graphics queue.");
+        return 0;
+      }
       
       vkDeviceWaitIdle(vh_logical_device);
       
@@ -2427,7 +2458,9 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
     int vh_copy_buffer_to_image(VkBuffer buffer, VkImage image,
                                 uint32_t width, uint32_t height) {
       VkCommandBuffer cb;
-      begin_single_time_commands(&cb);
+      if (!begin_single_time_commands(&cb)) {
+        return 0;
+      }
       
       VkBufferImageCopy bic;
       memset(&bic, 0, sizeof(VkBufferImageCopy));
@@ -2446,10 +2479,9 @@ int vh_acquire_next_image(uint32_t pipeline_index, uint32_t* image_index, uint32
       bic.imageExtent.depth = 1;
       
       vkCmdCopyBufferToImage(cb, buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                             1, &bic);
+        1, &bic);
       
-      end_single_time_commands(cb);
-      return 1;
+      return end_single_time_commands(cb);
     }
     
     int vh_create_sampler(VkSampler* sampler, VkSamplerAddressMode addressMode) {
